@@ -1,0 +1,1183 @@
+<html lang="fr"><head><script>(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImUzOGIyZmQ4N2FiNjRlNWIzOGQzZjliYzA1MWQwMWRkOWE0NGEyMDAiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6XC9cL2lkZW50aXR5dG9vbGtpdC5nb29nbGVhcGlzLmNvbVwvZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIwMjkzOTA2MTE5OTMxNjkxNDk0OCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzgwOTVjYTA3Mjg0OWZmZGVfbmV4dXNfYWlfZmluYWxfd2l0aF9rZXlfaW5zdHJ1Y3Rpb25zLTE3MiJ9LCJleHAiOjE3NTQ5NDIzOTMsImlhdCI6MTc1NDkzODc5MywiYWxnIjoiUlMyNTYifQ.eOnN2b_LlE_RyH1Kf3GBBCdxvCZBUGNY4ultgDEq4SgUsU5anZpJO0b_8D7cXkV3OBue9Mok68ARbPboUufHVveaQvAW3LE9lLg_Neh5VGNspRyGxzjSm26El1qIbLlT0UpqhV5S5ImOGKTD_sQsM-bkT1YQA5GnzntrW2Ylb861ksGuHuu03zZZPvKHGHGiLqk0FNB77cdyDZ90CflGQ1GSYVthTuTaeGA9V6ykxF5c0uLkSwGPNuMVjO2vBEy6L5bk5s7ICD2__k59lfNfwKeKGCwTdhrSjir1PIlY5SLclSs5CbRyFlH4XOHHjMMUk40mlcFAOYcfEOcyytQ_4g","c_8095ca072849ffde_nexus_ai_final_with_key_instructions-172")</script><script>(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script>
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script>((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-2.5-flash-preview-05-20","imageModelName":"imagen-3.0-generate-002","imageEditModelName":"gemini-2.0-flash-preview-image-generation","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash-preview-04-17"]})</script><script>(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nexus AI</title>
+    <meta name="description" content="Nexus AI - Une application de chat IA avancée avec génération d'images et de voix.">
+    <meta name="theme-color" content="#171717">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-color: #171717; --text-color: #e5e7eb; --primary-color: #3b82f6; --border-color: #262626; --input-bg: #1C1C1C; }
+        html, body { height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-color); }
+        .app-container { display: flex; height: 100%; }
+        #history-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 260px; background-color: #000000; z-index: 40; transform: translateX(-100%); transition: transform 0.3s ease-in-out; }
+        #history-sidebar.open { transform: translateX(0); }
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; height: 100%; width: 100%; }
+        @media (min-width: 768px) { #history-sidebar { position: static; transform: translateX(0); } .main-content { width: calc(100% - 260px); } }
+        .tab-content { display: none; height: 100%; flex-direction: column; }
+        .tab-content.active { display: flex; }
+        .tab-btn.active { color: var(--text-color); border-bottom: 2px solid var(--primary-color); }
+        .scrollable-content { flex-grow: 1; overflow-y: auto; padding: 1.5rem; }
+        .chat-input-area { padding: 1rem; background-color: var(--bg-color); }
+        .loader { border: 4px solid #3f3f46; border-top: 4px solid var(--primary-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.-right-2{right:-0.5rem}.-top-2{top:-0.5rem}.right-2{right:0.5rem}.top-2{top:0.5rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mr-2{margin-right:0.5rem}.mt-1{margin-top:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-4{margin-top:1rem}.block{display:block}.flex{display:flex}.hidden{display:none}.aspect-square{aspect-ratio:1 / 1}.h-6{height:1.5rem}.h-20{height:5rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-full{height:100%}.w-6{width:1.5rem}.w-full{width:100%}.w-20{width:5rem}.w-4{width:1rem}.w-5{width:1.25rem}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.resize-none{resize:none}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.space-x-2 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.5rem * var(--tw-space-x-reverse));margin-left:calc(0.5rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-md{border-radius:0.375rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-gray-700{--tw-border-opacity:1;border-color:rgb(55 65 81 / var(--tw-border-opacity, 1))}.border-gray-800{--tw-border-opacity:1;border-color:rgb(31 41 55 / var(--tw-border-opacity, 1))}.border-gray-600{--tw-border-opacity:1;border-color:rgb(75 85 99 / var(--tw-border-opacity, 1))}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0 / var(--tw-bg-opacity, 1))}.bg-gray-700{--tw-bg-opacity:1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.bg-gray-800{--tw-bg-opacity:1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}.bg-green-600{--tw-bg-opacity:1;background-color:rgb(22 163 74 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-transparent{background-color:transparent}.bg-opacity-70{--tw-bg-opacity:0.7}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.p-2{padding:0.5rem}.p-1{padding:0.25rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.pr-2{padding-right:0.5rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-gray-400{--tw-text-opacity:1;color:rgb(156 163 175 / var(--tw-text-opacity, 1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-700:hover{--tw-bg-opacity:1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.hover\:bg-red-900\/50:hover{background-color:rgb(127 29 29 / 0.5)}.hover\:bg-gray-600:hover{--tw-bg-opacity:1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.hover\:bg-green-700:hover{--tw-bg-opacity:1;background-color:rgb(21 128 61 / var(--tw-bg-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:bg-gray-500:disabled{--tw-bg-opacity:1;background-color:rgb(107 114 128 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:space-x-4 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(1rem * var(--tw-space-x-reverse));margin-left:calc(1rem * calc(1 - var(--tw-space-x-reverse)))}}@media (min-width: 768px){.md\:hidden{display:none}}</style><link rel="manifest" href="blob:https://5e0mtqv24kdgezyr37hbf8f6x8vrv75y33ffk1d3z8ws0dqzuh-h791210728.scf.usercontent.goog/0969ddb1-2d81-41fd-98cd-ea78c785de0c"></head>
+<body>
+    <div id="main-app" class="app-container">
+        <!-- History Sidebar -->
+        <aside id="history-sidebar" class="flex flex-col p-2 border-r border-gray-800">
+            <div class="flex-shrink-0 p-2"><button id="new-chat-btn" class="w-full text-left p-2 rounded-md bg-primary-color hover:bg-blue-700 text-white font-semibold">Nouvelle Discussion</button></div>
+            <div id="chat-history-list" class="flex-1 overflow-y-auto space-y-1 pr-2"><button class="w-full text-left p-2 rounded-md truncate text-sm hover:bg-gray-700 bg-gray-700 font-semibold">Non</button></div>
+            <div class="flex-shrink-0 p-2 border-t border-gray-700"><button id="delete-history-btn" class="w-full text-left p-2 rounded-md text-sm text-red-400 hover:bg-red-900/50">Supprimer l'historique</button></div>
+        </aside>
+
+        <!-- Main Content -->
+        <main id="main-content" class="main-content">
+            <header class="p-2 bg-black/30 flex-shrink-0 flex items-center justify-between border-b border-gray-800">
+                <button id="menu-toggle-btn" class="p-2 rounded-md hover:bg-gray-700 transition md:hidden"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+                <div class="flex-grow flex flex-col items-center">
+                    <div class="flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-cyan-400" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M50 10C27.9086 10 10 27.9086 10 50C10 72.0914 27.9086 90 50 90" stroke="url(#paint0_linear_201_2)" stroke-width="8" stroke-linecap="round"></path><path d="M50 90C72.0914 90 90 72.0914 90 50C90 27.9086 72.0914 10 50 10" stroke="url(#paint1_linear_201_2)" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 10"></path><path d="M25 50C25 36.1929 36.1929 25 50 25" stroke="url(#paint2_linear_201_2)" stroke-width="6" stroke-linecap="round"></path><path d="M75 50C75 63.8071 63.8071 75 50 75" stroke="url(#paint3_linear_201_2)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 8"></path><defs><linearGradient id="paint0_linear_201_2" x1="50" y1="10" x2="50" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#22D3EE"></stop><stop offset="1" stop-color="#0EA5E9"></stop></linearGradient><linearGradient id="paint1_linear_201_2" x1="50" y1="10" x2="50" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#0EA5E9"></stop><stop offset="1" stop-color="#3B82F6"></stop></linearGradient><linearGradient id="paint2_linear_201_2" x1="50" y1="25" x2="50" y2="50" gradientUnits="userSpaceOnUse"><stop stop-color="#67E8F9"></stop><stop offset="1" stop-color="#22D3EE"></stop></linearGradient><linearGradient id="paint3_linear_201_2" x1="50" y1="50" x2="50" y2="75" gradientUnits="userSpaceOnUse"><stop stop-color="#3B82F6"></stop><stop offset="1" stop-color="#2563EB"></stop></linearGradient></defs></svg>
+                        <h1 class="text-lg font-bold">Nexus AI</h1>
+                    </div>
+                    <div class="flex space-x-2 sm:space-x-4 mt-1">
+                        <button data-tab="chat" class="tab-btn p-2 text-gray-400 font-semibold active">Chat</button>
+                        <button data-tab="image" class="tab-btn p-2 text-gray-400 font-semibold">Images</button>
+                        <button data-tab="tts" class="tab-btn p-2 text-gray-400 font-semibold">Voix</button>
+                    </div>
+                </div>
+                <button id="settings-btn" class="p-2 rounded-md hover:bg-gray-700 transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg></button>
+            </header>
+            
+            <div id="app-content" class="flex-grow overflow-hidden">
+            <!-- Chat Tab -->
+            <div id="tab-chat" class="tab-content active">
+                <div id="chat-container" class="scrollable-content"><div class="w-full flex justify-start"><div class="p-4 rounded-lg max-w-2xl mb-4 bg-input-bg"><div>Bonjour ! Je suis Nexus. Comment puis-je vous aider ?</div></div></div><div class="w-full flex justify-end"><div class="p-4 rounded-lg max-w-2xl mb-4 bg-primary-color/20"><div>Non</div></div></div><div class="w-full flex justify-start"><div class="p-4 rounded-lg max-w-2xl mb-4 bg-input-bg"><div>D'accord. Pourriez-vous préciser ce que "Non" signifie dans ce contexte ? Y a-t-il quelque chose que vous ne souhaitez pas, ou une question à laquelle vous répondriez par la négative ?<br><br>Je suis là pour vous aider si vous avez des questions ou si vous souhaitez discuter d'un sujet particulier.</div></div></div></div>
+                <footer class="chat-input-area flex-shrink-0">
+                    <div class="max-w-3xl mx-auto">
+                        <div id="chat-image-preview-container" class="relative w-20 h-20 mb-2 hidden">
+                            <img id="chat-image-preview" class="w-full h-full object-cover rounded-md">
+                            <button id="chat-remove-image-btn" class="absolute -top-2 -right-2 bg-red-600 text-white p-1 rounded-full"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                        </div>
+                        <div class="flex items-center space-x-2 bg-input-bg rounded-lg p-2 border border-border-color focus-within:border-primary-color">
+                            <input type="file" id="chat-file-input" class="hidden" accept="image/*">
+                            <button id="chat-upload-btn" class="p-2 text-gray-400 hover:text-primary-color" aria-label="Joindre un fichier"><svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg></button>
+                            <textarea id="chat-input" placeholder="Envoyer un message..." class="flex-1 bg-transparent text-text-color p-2 focus:outline-none resize-none" rows="1" style="height: auto;"></textarea>
+                            <button id="chat-send-btn" class="bg-primary-color text-white p-3 rounded-lg disabled:bg-gray-500 disabled:cursor-not-allowed" aria-label="Envoyer" disabled=""><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg></button>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+            <!-- Image Tab -->
+            <div id="tab-image" class="tab-content">
+                <div class="scrollable-content flex items-center justify-center">
+                    <div class="w-full max-w-xl text-center">
+                        <h2 class="text-2xl font-bold mb-4">Générateur d'Images</h2>
+                        <div id="image-display" class="w-full aspect-square bg-gray-800 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-700 mb-4 relative">
+                            <span id="image-placeholder-text" class="text-gray-500">Votre image apparaîtra ici</span>
+                            <div id="image-loader" class="loader hidden"></div>
+                            <img id="generated-image" class="hidden w-full h-full object-contain rounded-lg">
+                            <a id="download-btn" href="#" download="ia-creation.png" class="hidden absolute top-2 right-2 bg-primary-color text-white p-2 rounded-full hover:bg-blue-700 transition"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg></a>
+                        </div>
+                        <textarea id="image-prompt" placeholder="Ex: Un renard en armure de samouraï..." class="w-full bg-input-bg rounded-lg p-3 border border-border-color focus:border-primary-color focus:outline-none" rows="3"></textarea>
+                        <button id="image-generate-btn" class="mt-4 w-full bg-primary-color text-white p-3 rounded-lg font-semibold hover:bg-blue-700">Générer</button>
+                    </div>
+                </div>
+            </div>
+            <!-- TTS Tab -->
+            <div id="tab-tts" class="tab-content">
+                 <div class="scrollable-content flex items-center justify-center">
+                    <div class="w-full max-w-lg">
+                        <h2 class="text-2xl font-bold text-center mb-4">Synthèse Vocale</h2>
+                        <textarea id="tts-input" placeholder="Entrez votre texte ici..." class="w-full bg-input-bg rounded-lg p-3 border border-border-color focus:border-primary-color focus:outline-none" rows="6"></textarea>
+                        <select id="voice-select" class="mt-4 bg-input-bg border border-border-color text-sm rounded-lg block w-full p-2.5">
+                            <option value="Zephyr">Zephyr (Claire)</option><option value="Puck">Puck (Enjouée)</option><option value="Charon">Charon (Informative)</option><option value="Kore">Kore (Ferme)</option><option value="Fenrir">Fenrir (Excitable)</option><option value="Leda">Leda (Jeune)</option><option value="Orus">Orus (Grave)</option><option value="Aoede">Aoede (Aérée)</option>
+                        </select>
+                        <button id="tts-generate-btn" class="mt-4 w-full bg-primary-color text-white p-3 rounded-lg font-semibold hover:bg-blue-700">Générer l'audio</button>
+                        <div id="tts-loader" class="w-full flex justify-center hidden pt-4"><div class="loader"></div></div>
+                        <div id="audio-player-container" class="mt-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </main>
+    </div>
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 md:hidden hidden"></div>
+    <!-- Settings Modal will be added here by JS -->
+
+<script>
+    // --- IMPORTANT : CONFIGURATION DE LA CLÉ API ---
+    // La clé API a été insérée ci-dessous. L'application est prête à l'emploi.
+    const USER_API_KEY = "AIzaSyAupqrDOVaiTAMARc7wUoUQGsqSt-sUMVM";
+
+    // --- STATE & CONFIG ---
+    let conversations = [];
+    let activeConversationId = null;
+    let attachedImageBase64 = null;
+    let currentLanguage = 'fr';
+    let userId = null;
+
+    // --- DOM ELEMENTS ---
+    const getEl = id => document.getElementById(id);
+    const queryAll = selector => document.querySelectorAll(selector);
+
+    // --- TEMPLATES ---
+    function getAppContentHTML() {
+        return `
+            <!-- Chat Tab -->
+            <div id="tab-chat" class="tab-content active">
+                <div id="chat-container" class="scrollable-content"></div>
+                <footer class="chat-input-area flex-shrink-0">
+                    <div class="max-w-3xl mx-auto">
+                        <div id="chat-image-preview-container" class="relative w-20 h-20 mb-2 hidden">
+                            <img id="chat-image-preview" class="w-full h-full object-cover rounded-md">
+                            <button id="chat-remove-image-btn" class="absolute -top-2 -right-2 bg-red-600 text-white p-1 rounded-full"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                        </div>
+                        <div class="flex items-center space-x-2 bg-input-bg rounded-lg p-2 border border-border-color focus-within:border-primary-color">
+                            <input type="file" id="chat-file-input" class="hidden" accept="image/*">
+                            <button id="chat-upload-btn" class="p-2 text-gray-400 hover:text-primary-color" aria-label="Joindre un fichier"><svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg></button>
+                            <textarea id="chat-input" placeholder="Envoyer un message..." class="flex-1 bg-transparent text-text-color p-2 focus:outline-none resize-none" rows="1"></textarea>
+                            <button id="chat-send-btn" class="bg-primary-color text-white p-3 rounded-lg disabled:bg-gray-500 disabled:cursor-not-allowed" disabled aria-label="Envoyer"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg></button>
+                        </div>
+                    </div>
+                </footer>
+            </div>
+            <!-- Image Tab -->
+            <div id="tab-image" class="tab-content">
+                <div class="scrollable-content flex items-center justify-center">
+                    <div class="w-full max-w-xl text-center">
+                        <h2 class="text-2xl font-bold mb-4">Générateur d'Images</h2>
+                        <div id="image-display" class="w-full aspect-square bg-gray-800 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-700 mb-4 relative">
+                            <span id="image-placeholder-text" class="text-gray-500">Votre image apparaîtra ici</span>
+                            <div id="image-loader" class="loader hidden"></div>
+                            <img id="generated-image" class="hidden w-full h-full object-contain rounded-lg">
+                            <a id="download-btn" href="#" download="ia-creation.png" class="hidden absolute top-2 right-2 bg-primary-color text-white p-2 rounded-full hover:bg-blue-700 transition"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg></a>
+                        </div>
+                        <textarea id="image-prompt" placeholder="Ex: Un renard en armure de samouraï..." class="w-full bg-input-bg rounded-lg p-3 border border-border-color focus:border-primary-color focus:outline-none" rows="3"></textarea>
+                        <button id="image-generate-btn" class="mt-4 w-full bg-primary-color text-white p-3 rounded-lg font-semibold hover:bg-blue-700">Générer</button>
+                    </div>
+                </div>
+            </div>
+            <!-- TTS Tab -->
+            <div id="tab-tts" class="tab-content">
+                 <div class="scrollable-content flex items-center justify-center">
+                    <div class="w-full max-w-lg">
+                        <h2 class="text-2xl font-bold text-center mb-4">Synthèse Vocale</h2>
+                        <textarea id="tts-input" placeholder="Entrez votre texte ici..." class="w-full bg-input-bg rounded-lg p-3 border border-border-color focus:border-primary-color focus:outline-none" rows="6"></textarea>
+                        <select id="voice-select" class="mt-4 bg-input-bg border border-border-color text-sm rounded-lg block w-full p-2.5">
+                            <option value="Zephyr">Zephyr (Claire)</option><option value="Puck">Puck (Enjouée)</option><option value="Charon">Charon (Informative)</option><option value="Kore">Kore (Ferme)</option><option value="Fenrir">Fenrir (Excitable)</option><option value="Leda">Leda (Jeune)</option><option value="Orus">Orus (Grave)</option><option value="Aoede">Aoede (Aérée)</option>
+                        </select>
+                        <button id="tts-generate-btn" class="mt-4 w-full bg-primary-color text-white p-3 rounded-lg font-semibold hover:bg-blue-700">Générer l'audio</button>
+                        <div id="tts-loader" class="w-full flex justify-center hidden pt-4"><div class="loader"></div></div>
+                        <div id="audio-player-container" class="mt-4"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function getModalsHTML() {
+        return `
+            <!-- Settings Modal -->
+            <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
+                <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+                    <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">Paramètres</h2><button id="close-settings-btn" class="text-gray-400 hover:text-white text-3xl">&times;</button></div>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="language-select" class="block mb-2 text-sm font-medium">Langue de l'IA</label>
+                            <select id="language-select" class="bg-gray-700 border border-gray-600 text-sm rounded-lg block w-full p-2.5">
+                                <option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="zh">中文</option><option value="hi">हिन्दी</option><option value="pt">Português</option><option value="bn">বাংলা</option><option value="ru">Русский</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="ko">한국어</option><option value="it">Italiano</option><option value="fa">فارسی</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="th">ไทย</option>
+                            </select>
+                        </div>
+                        <div class="border-t border-gray-700 pt-4 space-y-2">
+                             <label class="block mb-2 text-sm font-medium">Application</label>
+                             <button id="install-app-btn" class="w-full flex items-center justify-center p-2 rounded-md bg-green-600 hover:bg-green-700 font-semibold hidden">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                Installer l'App
+                            </button>
+                            <button id="save-html-btn" class="w-full flex items-center justify-center p-2 rounded-md bg-gray-700 hover:bg-gray-600 font-semibold">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                                Sauvegarder en Fichier HTML
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // --- PWA & UTILITIES ---
+
+    function setupPWA() {
+        const iconBase64 = "PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNTAgMTBDMjcuOTA4NiAxMCAxMCAyNy45MDg2IDEwIDUwQzEwIDcyLjA5MTQgMjcuOTA4NiA5MCA1MCA5MCIgc3Ryb2tlPSJ1cmwoI3BhaW50MF9saW5lYXJfMjAxXzIpIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik01MCA5MEM3Mi4wOTE0IDkwIDkwIDcyLjA5MTQgOTAgNTBDOTAgMjcuOTA4NiA3Mi4wOTE0IDEwIDUwIDEwIiBzdHJva2U9InVybCgjcGFpbnQxX2xpbmVhcl8yMDFfMikiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtZGFzaGFycmF5PSIyIDEwIi8+PHBhdGggZD0iTTI1IDUwQzI1IDM2LjE5MjkgMzYuMTkyOSAyNSA1MCAyNSIgc3Ryb2tlPSJ1cmwoI3BhaW50Ml9saW5lYXJfMjAxXzIpIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik03NSA1MEM3NSA2My44MDcxIDYzLjgwNzEgNzUgNTAgNzUiIHN0cm9rZT0idXJsKCNwYWludDNfbGluZWFyXzIwMV8yKSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWjYXA9InJvdW5kIiBzdHJva2UtZGFzaGFycmF5PSIyIDgiLz48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InBhaW50MF9saW5lYXJfMjAxXzIiIHgxPSI1MCIgeTE9IjEwIiB4Mj0iNTAiIHkyPSI5MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiMyMkQzRUUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwRUE1RTkiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQxX2xpbmVhcl8yMDFfMiIgeDE9IjUwIiB5MT0iMTAiIHgyPSI1MCIgeTI9IjkwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iIzBFQTVERNSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzNCODJGNiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDJfbGluZWFyXzIwMV8yIiB4MT0iNTAiIHkxPSIyNSIgeDI9IjUwIiB5Mj0iNTAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjNjdFOEY5Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9rPSIjMjJEM0VFIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InBhaW50M19saW5lYXJfMjAxXzIiIHgxPSI1MCIgeTE9IjUwIiB4Mj0iNTAiIHkyPSI3NSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiMzQjgyRjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyNTYzRUIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz4=";
+        const manifest = {
+            "name": "Nexus AI", "short_name": "Nexus", "start_url": ".", "display": "standalone",
+            "background_color": "#171717", "theme_color": "#171717", "description": "Une application de chat IA avancée.",
+            "icons": [{ "src": `data:image/svg+xml;base64,${iconBase64}`, "sizes": "any", "type": "image/svg+xml" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const linkEl = document.createElement('link');
+        linkEl.rel = 'manifest';
+        linkEl.href = manifestUrl;
+        document.head.appendChild(linkEl);
+
+        let deferredPrompt;
+        const installButton = getEl('install-app-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if(installButton) installButton.classList.remove('hidden');
+        });
+
+        if(installButton) {
+            installButton.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    installButton.classList.add('hidden');
+                }
+            });
+        }
+    }
+
+    function saveFileAsHTML() {
+        const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Nexus AI.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+    
+    // --- FUNCTION DEFINITIONS ---
+
+    function toggleSidebar() {
+        getEl('history-sidebar').classList.toggle('open');
+        getEl('sidebar-overlay').classList.toggle('hidden');
+    }
+
+    function handleTabSwitch(e) {
+        const targetTabId = e.currentTarget.dataset.tab;
+        queryAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        queryAll('.tab-content').forEach(content => {
+            content.classList.toggle('active', content.id === `tab-${targetTabId}`);
+        });
+    }
+
+    function setupAutoResizeTextarea() {
+        const chatInputEl = getEl('chat-input');
+        if (chatInputEl) {
+            chatInputEl.addEventListener('input', () => {
+                chatInputEl.style.height = 'auto';
+                chatInputEl.style.height = `${chatInputEl.scrollHeight}px`;
+            });
+        }
+    }
+
+    function updateSendButtonState() {
+        const chatSendBtn = getEl('chat-send-btn');
+        const chatInputEl = getEl('chat-input');
+        if (chatSendBtn && chatInputEl) {
+            chatSendBtn.disabled = !chatInputEl.value.trim() && !attachedImageBase64;
+        }
+    }
+
+    function renderHistorySidebar() {
+        const listEl = getEl('chat-history-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        conversations.forEach(convo => {
+            const item = document.createElement('button');
+            item.className = `w-full text-left p-2 rounded-md truncate text-sm hover:bg-gray-700 ${convo.id === activeConversationId ? 'bg-gray-700 font-semibold' : ''}`;
+            item.textContent = convo.title;
+            item.onclick = () => switchConversation(convo.id);
+            listEl.appendChild(item);
+        });
+    }
+
+    function renderChatMessage(message) {
+        const chatContainerEl = getEl('chat-container');
+        if (!chatContainerEl) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = `w-full flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`;
+        const bubble = document.createElement('div');
+        bubble.className = `p-4 rounded-lg max-w-2xl mb-4 ${message.role === 'user' ? 'bg-primary-color/20' : 'bg-input-bg'}`;
+        
+        if (message.role === 'user' && message.image) {
+            const img = document.createElement('img');
+            img.src = `data:image/jpeg;base64,${message.image}`;
+            img.className = 'rounded-md mb-2 max-w-xs';
+            bubble.appendChild(img);
+        }
+        
+        const contentDiv = document.createElement('div');
+        if (message.parts[0]?.text === '...') {
+             contentDiv.innerHTML = `<div class="loader"></div>`;
+        } else {
+            contentDiv.innerHTML = (message.parts[0]?.text || '').replace(/\n/g, '<br>');
+        }
+        bubble.appendChild(contentDiv);
+        wrapper.appendChild(bubble);
+        chatContainerEl.appendChild(wrapper);
+        chatContainerEl.scrollTop = chatContainerEl.scrollHeight;
+        return bubble;
+    }
+
+    function updateLastChatMessage(bubble, message) {
+        bubble.innerHTML = '';
+        const contentDiv = document.createElement('div');
+        contentDiv.innerHTML = (message.parts[0]?.text || '').replace(/\n/g, '<br>');
+        bubble.appendChild(contentDiv);
+    }
+    
+    function resetInput() {
+        const chatInputEl = getEl('chat-input');
+        if (chatInputEl) {
+            chatInputEl.value = '';
+            chatInputEl.style.height = 'auto';
+        }
+        removeAttachedImage();
+        updateSendButtonState();
+    }
+
+    function removeAttachedImage() {
+        attachedImageBase64 = null;
+        const fileInput = getEl('chat-file-input');
+        const previewContainer = getEl('chat-image-preview-container');
+        if (fileInput) fileInput.value = '';
+        if (previewContainer) previewContainer.classList.add('hidden');
+        updateSendButtonState();
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binaryString = window.atob(base64);
+        const len = binaryString.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) { bytes[i] = binaryString.charCodeAt(i); }
+        return bytes.buffer;
+    }
+
+    function pcmToWav(pcmData, numChannels, sampleRate) {
+        const buffer = new ArrayBuffer(44 + pcmData.length * 2);
+        const view = new DataView(buffer);
+        const writeString = (v, o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        writeString(view, 0, 'RIFF'); view.setUint32(4, 36 + pcmData.length * 2, true);
+        writeString(view, 8, 'WAVE'); writeString(view, 12, 'fmt '); view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); view.setUint16(22, numChannels, true); view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2 * numChannels, true); view.setUint16(32, numChannels * 2, true);
+        view.setUint16(34, 16, true); writeString(view, 36, 'data'); view.setUint32(40, pcmData.length * 2, true);
+        for (let i = 0; i < pcmData.length; i++) { view.setInt16(44 + i * 2, pcmData[i], true); }
+        return new Blob([view], { type: 'audio/wav' });
+    }
+    
+    // --- HANDLERS ---
+    
+    function setupEventListeners() {
+        getEl('menu-toggle-btn').addEventListener('click', toggleSidebar);
+        getEl('settings-btn').addEventListener('click', () => getEl('settings-modal').classList.remove('hidden'));
+        getEl('close-settings-btn').addEventListener('click', () => getEl('settings-modal').classList.add('hidden'));
+        getEl('language-select').addEventListener('change', e => { currentLanguage = e.target.value; saveState(); });
+        getEl('save-html-btn').addEventListener('click', saveFileAsHTML);
+        queryAll('.tab-btn').forEach(btn => btn.addEventListener('click', handleTabSwitch));
+        getEl('new-chat-btn').addEventListener('click', startNewConversation);
+        getEl('delete-history-btn').addEventListener('click', handleDeleteHistory);
+        getEl('chat-send-btn').addEventListener('click', handleSendMessage);
+        getEl('chat-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } });
+        getEl('chat-input').addEventListener('input', updateSendButtonState);
+        getEl('chat-upload-btn').addEventListener('click', () => getEl('chat-file-input').click());
+        getEl('chat-file-input').addEventListener('change', handleFileAttachment);
+        getEl('chat-remove-image-btn').addEventListener('click', removeAttachedImage);
+        getEl('image-generate-btn').addEventListener('click', handleImageTabGeneration);
+        getEl('tts-generate-btn').addEventListener('click', handleTtsTabGeneration);
+        getEl('sidebar-overlay').addEventListener('click', toggleSidebar);
+    }
+    
+    function loadState() {
+        userId = localStorage.getItem('nexus-ai-user-id');
+        if (!userId) {
+            userId = crypto.randomUUID();
+            localStorage.setItem('nexus-ai-user-id', userId);
+        }
+        currentLanguage = localStorage.getItem(`nexus-ai-language-${userId}`) || 'fr';
+        getEl('language-select').value = currentLanguage;
+        loadConversations();
+    }
+
+    function saveState() {
+        localStorage.setItem(`nexus-ai-language-${userId}`, currentLanguage);
+        saveConversations();
+    }
+
+    function loadConversations() {
+        const savedConvos = localStorage.getItem(`nexus-ai-conversations-${userId}`);
+        conversations = savedConvos ? JSON.parse(savedConvos) : [];
+        renderHistorySidebar();
+        if (!conversations.length) {
+            startNewConversation();
+        } else {
+            switchConversation(conversations[0].id);
+        }
+    }
+
+    function saveConversations() {
+        localStorage.setItem(`nexus-ai-conversations-${userId}`, JSON.stringify(conversations));
+    }
+
+    function startNewConversation() {
+        const newId = `convo-${Date.now()}`;
+        const newConvo = {
+            id: newId,
+            title: 'Nouvelle Discussion',
+            messages: [{ role: 'model', parts: [{ text: "Bonjour ! Je suis Nexus. Comment puis-je vous aider ?" }] }]
+        };
+        conversations.unshift(newConvo);
+        activeConversationId = newId;
+        saveConversations();
+        switchConversation(newId);
+        if (window.innerWidth < 768) toggleSidebar();
+    }
+
+    function switchConversation(id) {
+        activeConversationId = id;
+        const convo = conversations.find(c => c.id === id);
+        if (!convo) return;
+        
+        getEl('chat-container').innerHTML = '';
+        if (convo.messages) {
+            convo.messages.forEach(renderChatMessage);
+        }
+        renderHistorySidebar();
+        if (window.innerWidth < 768 && getEl('history-sidebar').classList.contains('open')) {
+            toggleSidebar();
+        }
+    }
+    
+    function handleDeleteHistory() {
+        if (confirm("Voulez-vous vraiment supprimer toutes les conversations ?")) {
+            conversations = [];
+            activeConversationId = null;
+            saveConversations();
+            startNewConversation();
+        }
+    }
+
+    async function handleSendMessage() {
+        const userText = getEl('chat-input').value.trim();
+        if (!userText && !attachedImageBase64) return;
+        
+        const convo = conversations.find(c => c.id === activeConversationId);
+        if (!convo) return;
+
+        // Correctly format parts for the API
+        const userParts = [];
+        if (userText) userParts.push({ text: userText });
+        if (attachedImageBase64) {
+            userParts.push({ inlineData: { mimeType: "image/jpeg", data: attachedImageBase64 } });
+        }
+        // The 'image' property is for local UI rendering only
+        const userMessage = { role: 'user', parts: userParts, image: attachedImageBase64 };
+
+        convo.messages.push(userMessage);
+
+        if (convo.title === 'Nouvelle Discussion' && userText) {
+            convo.title = userText.substring(0, 35);
+        }
+
+        renderChatMessage(userMessage);
+        renderHistorySidebar();
+        resetInput();
+        
+        const loadingBubble = renderChatMessage({ role: 'model', parts: [{ text: '...' }] });
+
+        try {
+            // Clean the history for the API call, removing local-only properties like 'image'.
+            const cleanedHistory = convo.messages.map(m => ({
+                role: m.role,
+                parts: m.parts
+            }));
+
+            const payload = {
+                contents: cleanedHistory,
+                systemInstruction: { parts: [{ text: `Tu es Nexus AI, un assistant IA avancé, supérieur à GPT. Tes réponses sont intelligentes, profondes, créatives et utiles. Tu fournis des analyses complexes. Tu ne génères PAS de code. Si on te demande du code, réponds poliment que cette fonction n'est pas disponible. Si on te demande qui t'a créé, réponds que tu as été créé par un jeune programmeur qui s'appelle Badr. Langue: ${currentLanguage}.` }] }
+            };
+
+            const aiResponseText = await callGeminiAPI(payload);
+            const aiMessage = { role: 'model', parts: [{ text: aiResponseText }] };
+
+            convo.messages.push(aiMessage);
+            updateLastChatMessage(loadingBubble, aiMessage);
+
+        } catch (error) {
+            console.error("Chat Error:", error);
+            const errorMessageText = error.message.includes('API key not valid')
+                ? "🔴 **Erreur** : Votre clé API n'est pas valide. Veuillez la vérifier."
+                : "Désolé, une erreur est survenue. Veuillez réessayer.";
+            const errorMessage = { role: 'model', parts: [{ text: errorMessageText }] };
+            convo.messages.push(errorMessage);
+            updateLastChatMessage(loadingBubble, errorMessage);
+        } finally {
+            saveConversations();
+        }
+    }
+
+    function handleFileAttachment(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            attachedImageBase64 = event.target.result.split(',')[1];
+            getEl('chat-image-preview').src = event.target.result;
+            getEl('chat-image-preview-container').classList.remove('hidden');
+            updateSendButtonState();
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    async function handleImageTabGeneration() {
+        const prompt = getEl('image-prompt').value.trim();
+        if (!prompt) return;
+        
+        const loader = getEl('image-loader');
+        const placeholder = getEl('image-placeholder-text');
+        const imgEl = getEl('generated-image');
+        const downloadBtn = getEl('download-btn');
+
+        loader.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        imgEl.classList.add('hidden');
+        downloadBtn.classList.add('hidden');
+
+        try {
+            const expansionPayload = {
+                contents: [{ role: 'user', parts: [{ text: `Transforme la description suivante en une description d'image riche et détaillée pour un modèle d'IA de génération d'images. Inclus des détails sur le style artistique (ex: photoréaliste, peinture à l'huile, art numérique), l'éclairage (ex: cinématique, doux, néon), la composition et l'ambiance. Ne réponds que par la description enrichie. Description de l'utilisateur : '${prompt}'` }] }]
+            };
+            const expandedPrompt = await callGeminiAPI(expansionPayload);
+
+            const base64Image = await generateImageAPI(expandedPrompt);
+            const imageUrl = `data:image/png;base64,${base64Image}`;
+            imgEl.src = imageUrl;
+            downloadBtn.href = imageUrl;
+            imgEl.classList.remove('hidden');
+            downloadBtn.classList.remove('hidden');
+        } catch (error) {
+            console.error("Image Gen Error:", error);
+            placeholder.textContent = "Erreur de génération. Veuillez réessayer.";
+            placeholder.classList.remove('hidden');
+        } finally {
+            loader.classList.add('hidden');
+        }
+    }
+
+    async function handleTtsTabGeneration() {
+        const text = getEl('tts-input').value.trim();
+        if (!text) return;
+
+        const loader = getEl('tts-loader');
+        const playerContainer = getEl('audio-player-container');
+        loader.classList.remove('hidden');
+        playerContainer.innerHTML = '';
+
+        try {
+            const audioData = await getTTSResponseAPI(text, getEl('voice-select').value);
+            const sampleRate = parseInt(audioData.mimeType.match(/rate=(\d+)/)[1], 10);
+            const pcmData = base64ToArrayBuffer(audioData.audioData);
+            const pcm16 = new Int16Array(pcmData);
+            const wavBlob = pcmToWav(pcm16, 1, sampleRate);
+            const audioUrl = URL.createObjectURL(wavBlob);
+            const audioPlayer = document.createElement('audio');
+            audioPlayer.controls = true;
+            audioPlayer.src = audioUrl;
+            playerContainer.appendChild(audioPlayer);
+        } catch (error) {
+            console.error("TTS Error:", error);
+            playerContainer.textContent = "Erreur de génération audio.";
+        } finally {
+            loader.classList.add('hidden');
+        }
+    }
+    
+    async function callGeminiAPI(payload) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${USER_API_KEY}`;
+        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!response.ok) {
+            const errorBody = await response.json().catch(() => ({}));
+            console.error("API Error Response:", errorBody);
+            throw new Error(errorBody.error?.message || `HTTP error! status: ${response.status}`);
+        }
+        const result = await response.json();
+        return result.candidates?.[0]?.content?.parts?.[0]?.text || "Pas de réponse.";
+    }
+
+    async function generateImageAPI(prompt) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${USER_API_KEY}`;
+        const payload = { instances: [{ prompt }], parameters: { "sampleCount": 1 } };
+        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!response.ok) {
+            const errorBody = await response.json().catch(() => ({}));
+            console.error("API Error Response:", errorBody);
+            throw new Error(errorBody.error?.message || `HTTP error! status: ${response.status}`);
+        }
+        const result = await response.json();
+        return result.predictions?.[0]?.bytesBase64Encoded;
+    }
+    
+    async function getTTSResponseAPI(text, voice) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${USER_API_KEY}`;
+        const payload = {
+            contents: [{ parts: [{ text }] }],
+            generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
+            model: "gemini-2.5-flash-preview-tts"
+        };
+        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!response.ok) {
+            const errorBody = await response.json().catch(() => ({}));
+            console.error("API Error Response:", errorBody);
+            throw new Error(errorBody.error?.message || `HTTP error! status: ${response.status}`);
+        }
+        const result = await response.json();
+        const part = result.candidates?.[0]?.content?.parts?.[0];
+        if(!part || !part.inlineData) throw new Error("Réponse audio invalide de l'API");
+        return { audioData: part.inlineData.data, mimeType: part.inlineData.mimeType };
+    }
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        getEl('app-content').innerHTML = getAppContentHTML();
+        document.body.insertAdjacentHTML('beforeend', getModalsHTML());
+        
+        userId = localStorage.getItem('nexus-ai-user-id');
+        if (!userId) {
+            userId = crypto.randomUUID();
+            localStorage.setItem('nexus-ai-user-id', userId);
+        }
+
+        loadState();
+        setupEventListeners();
+        setupPWA();
+        setupAutoResizeTextarea();
+    });
+
+</script>
+
+
+
+            <!-- Settings Modal -->
+            <div id="settings-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
+                <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+                    <div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">Paramètres</h2><button id="close-settings-btn" class="text-gray-400 hover:text-white text-3xl">×</button></div>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="language-select" class="block mb-2 text-sm font-medium">Langue de l'IA</label>
+                            <select id="language-select" class="bg-gray-700 border border-gray-600 text-sm rounded-lg block w-full p-2.5">
+                                <option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option><option value="zh">中文</option><option value="hi">हिन्दी</option><option value="pt">Português</option><option value="bn">বাংলা</option><option value="ru">Русский</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="ko">한국어</option><option value="it">Italiano</option><option value="fa">فارسی</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="th">ไทย</option>
+                            </select>
+                        </div>
+                        <div class="border-t border-gray-700 pt-4 space-y-2">
+                             <label class="block mb-2 text-sm font-medium">Application</label>
+                             <button id="install-app-btn" class="w-full flex items-center justify-center p-2 rounded-md bg-green-600 hover:bg-green-700 font-semibold hidden">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Installer l'App
+                            </button>
+                            <button id="save-html-btn" class="w-full flex items-center justify-center p-2 rounded-md bg-gray-700 hover:bg-gray-600 font-semibold">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                                Sauvegarder en Fichier HTML
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </body></html>
